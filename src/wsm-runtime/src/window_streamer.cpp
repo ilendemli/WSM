@@ -287,6 +287,7 @@ void WindowStreamer::set_desktop_mode(bool on) {
         std::lock_guard<std::mutex> lk(mu_);
         for (auto& [wid, g] : wins_) compositor_.destroy_window(kIdBase | wid);
         wins_.clear();
+        desktop_apps_.clear();
         menubar_pid_ = 0;
         pid_offset_.clear();
         host_fullscreen_.clear();
@@ -300,6 +301,11 @@ void WindowStreamer::show_desktop() {
     if (!desktop_mode_.load()) return;
     std::lock_guard<std::mutex> lk(mu_);
     apply_desktop_window(!watching_.load());
+}
+
+std::set<std::string> WindowStreamer::desktop_app_names() const {
+    std::lock_guard<std::mutex> lk(mu_);
+    return desktop_mode_.load() ? desktop_apps_ : std::set<std::string>{};
 }
 
 void WindowStreamer::apply_guest_desktop_profile(bool on) {
@@ -1135,7 +1141,13 @@ void WindowStreamer::apply_window_list(const std::string& list) {
 
     std::vector<uint32_t> gone;
     std::lock_guard<std::mutex> lk(mu_);
-    if (desktop_mode_.load()) { apply_desktop_window(list == kDisconnected); return; }
+    if (desktop_mode_.load()) {
+        desktop_apps_.clear();
+        for (const auto& [wid, g] : seen)
+            if (app_layer(g.layer) && !g.owner.empty()) desktop_apps_.insert(g.owner);
+        apply_desktop_window(list == kDisconnected);
+        return;
+    }
     {
         // Stacking (and bounds) signature: while it just changed, the screen may already show
         // the new order while this list doesn't yet (see capture_loop's clean frames).

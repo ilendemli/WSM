@@ -77,6 +77,9 @@ public:
     void set_desktop_mode(bool on);
     // Shows the desktop window again after the user closed it (opening an app does too).
     void show_desktop();
+    // Desktop mode: the Mac apps with a window open (whose windows are all inside the one
+    // desktop window), so the manager can show them as open.
+    std::set<std::string> desktop_app_names() const;
 
     bool watching() const noexcept { return watching_.load(); }
     bool desktop_ready() const noexcept { return watching_ && setup_detection_known_ && !setup_active_; }
@@ -151,6 +154,7 @@ private:
     static constexpr uint32_t kDesktopWid = 0xFFFFFF02u;
     std::atomic<bool> desktop_mode_{false};
     std::atomic<bool> desktop_hidden_{false};   // closed by the user, until an app opens or show_desktop()
+    std::set<std::string> desktop_apps_;         // owners of the app windows in the last list (mu_)
     void apply_desktop_window(bool disconnected);   // caller holds mu_
     void apply_guest_desktop_profile(bool on);      // Dock and desktop icons inside macOS
     bool is_desktop(uint64_t host_id) const noexcept { return (host_id & kIdBase) && static_cast<uint32_t>(host_id & 0xFFFFFFFFu) == kDesktopWid; }

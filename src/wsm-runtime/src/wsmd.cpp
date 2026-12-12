@@ -2125,6 +2125,14 @@ int main() {
                      << ",\"frames\":" << wins[i].frames_presented << "}"
                      << (i + 1 < wins.size() ? "," : "");
             }
+            // Desktop mode: every Mac app shares the one desktop window; list each app that has a
+            // window there too, so the manager shows it as open (and stops "Opening…").
+            bool first = wins.empty();
+            for (const auto& name : streamer.desktop_app_names()) {
+                body << (first ? "" : ",") << "{\"id\":0,\"pid\":0,\"title\":\"" << json_escape_str(name)
+                     << "\",\"width\":0,\"height\":0,\"frames\":0,\"desktop\":true}";
+                first = false;
+            }
             body << "]";
             resp = http_response(200, "OK", body.str());
         } else {
